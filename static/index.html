@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>雅思词根分析</title>
+  <link rel="stylesheet" href="/static/style.css?v=3" />
+</head>
+<body>
+  <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+
+  <header class="header">
+    <h1>雅思词根 & 形近词分析</h1>
+    <p class="subtitle">输入单词 → 先检索词库（含形近词辨析）→ 命中则秒开 · 未命中再分析</p>
+  </header>
+
+  <div class="app-layout">
+    <aside id="library-panel" class="library-panel">
+      <div class="library-header">
+        <h2>单词库</h2>
+        <span id="library-count" class="library-count">0</span>
+      </div>
+      <div id="letter-tabs" class="letter-tabs"></div>
+      <div id="library-list" class="library-list">
+        <p class="library-empty">暂无记录，查询后会自动收录</p>
+      </div>
+    </aside>
+
+    <div class="main-column">
+      <section class="search-panel">
+        <form id="search-form">
+          <input id="word-input" type="text" placeholder="输入英文单词，如 structure / environment" autocomplete="off" />
+          <button type="submit" id="submit-btn">分析</button>
+        </form>
+        <div id="status" class="status"></div>
+      </section>
+
+      <main id="result" class="result hidden"></main>
+    </div>
+  </div>
+
+  <footer class="footer">
+    单词库保存至 <code>data/word_library.json</code> · 详细报告在 <code>output/</code>
+  </footer>
+
+  <script src="/static/app.js?v=5"></script>
+</body>
+</html>
