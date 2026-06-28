@@ -11,7 +11,7 @@
 
   <header class="header">
     <h1>雅思词根 & 形近词分析</h1>
-    <p class="subtitle">输入单词 → 先检索词库（含形近词辨析）→ 命中则秒开 · 未命中再分析</p>
+    <p class="subtitle">支持多个单词同步查询 · 逗号/空格/换行分隔 · 先检索词库再分析</p>
   </header>
 
   <div class="app-layout">
@@ -29,9 +29,10 @@
     <div class="main-column">
       <section class="search-panel">
         <form id="search-form">
-          <input id="word-input" type="text" placeholder="输入英文单词，如 structure / environment" autocomplete="off" />
+          <textarea id="word-input" rows="2" placeholder="输入一个或多个单词&#10;例：structure, environment anatomy&#10;或用空格、换行分隔（最多 10 个）"></textarea>
           <button type="submit" id="submit-btn">分析</button>
         </form>
+        <div id="batch-tabs" class="batch-tabs hidden"></div>
         <div id="status" class="status"></div>
       </section>
 
@@ -43,6 +44,6 @@
     单词库保存至 <code>data/word_library.json</code> · 详细报告在 <code>output/</code>
   </footer>
 
-  <script src="/static/app.js?v=5"></script>
+  <script src="/static/app.js?v=6"></script>
 </body>
 </html>

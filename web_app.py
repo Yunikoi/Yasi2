@@ -14,9 +14,8 @@ from urllib.parse import parse_qs, urlparse
 
 import requests
 
-from analyzer import analyze_word, get_api_key, save_results
 from batch_service import analyze_batch, parse_word_list
-from word_library import get_count, group_by_letter, letter_index, list_words, search_word, sync_from_output, upsert_from_analysis
+from word_library import get_count, group_by_letter, letter_index, list_words, sync_from_output
 
 BASE_DIR = Path(__file__).parent
 STATIC_DIR = BASE_DIR / "static"
@@ -143,7 +142,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_error(404)
 
     def do_POST(self) -> None:
-        if urlparse(self.path).path != "/api/analyze":
+        path = urlparse(self.path).path
+        if path not in ("/api/analyze", "/api/analyze-batch"):
             self.send_error(404)
             return
 
@@ -155,43 +155,45 @@ class Handler(BaseHTTPRequestHandler):
             self._send_json({"error": "无效 JSON"}, 400)
             return
 
-        word = str(payload.get("word", "")).strip()
-        if not word:
-            self._send_json({"error": "单词不能为空"}, 400)
-            return
-
         force = bool(payload.get("force"))
+        raw_words = payload.get("words")
+        if isinstance(raw_words, list) and raw_words:
+            words = parse_word_list(" ".join(str(w) for w in raw_words))
+        else:
+            word_text = str(payload.get("word", "")).strip()
+            words = parse_word_list(word_text)
+
+        if not words:
+            self._send_json({"error": "请至少输入一个有效英文单词"}, 400)
+            return
 
         try:
             sync_from_output()
-            cached = None if force else search_word(word)
-            if cached:
-                safe = re.sub(r"[^\w\-]", "_", cached["owner_word"])
-                fpath = BASE_DIR / "output" / f"{safe}_latest.json"
-                if fpath.exists():
-                    data = json.loads(fpath.read_text(encoding="utf-8"))
-                    self._send_json({
-                        "ok": True,
-                        "from_cache": True,
-                        "search": cached,
-                        "data": data,
-                        "library": {"total": get_count()},
-                    })
-                    return
-
             api_key = get_api_key()
-            data = analyze_word(word, api_key)
-            json_path, md_path = save_results(data, word)
-            lib_entry = upsert_from_analysis(data)
-            self._send_json({
-                "ok": True,
-                "data": data,
-                "library": {
-                    "entry": lib_entry,
-                    "total": get_count(),
-                },
-                "saved": {"json": str(json_path), "markdown": str(md_path)},
-            })
+
+            if len(words) == 1 and path == "/api/analyze":
+                result = analyze_batch(words, api_key, force=force)["results"][0]
+                if not result.get("ok"):
+                    self._send_json({"error": result.get("error", "分析失败")}, 502)
+                    return
+                resp: dict = {
+                    "ok": True,
+                    "data": result["data"],
+                    "library": {"total": get_count()},
+                }
+                if result.get("from_cache"):
+                    resp["from_cache"] = True
+                    resp["search"] = result.get("search")
+                else:
+                    safe = re.sub(r"[^\w\-]", "_", words[0].lower())
+                    resp["saved"] = {
+                        "json": str(BASE_DIR / "output" / f"{safe}_latest.json"),
+                    }
+                self._send_json(resp)
+                return
+
+            batch_result = analyze_batch(words, api_key, force=force)
+            self._send_json(batch_result)
         except requests.HTTPError as e:
             detail = e.response.text if e.response is not None else str(e)
             self._send_json({"error": f"API 请求失败: {e}", "detail": detail}, 502)
